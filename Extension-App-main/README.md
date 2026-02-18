@@ -40,9 +40,7 @@ This repository contains the full source code for the Extension-App project incl
 
 1. Clone the repository:
 
-   ```bash
-   git clone https://github.com/SelvamathanS/Extension-App.git
-````
+   ```   git clone https://github.com/SelvamathanS/Extension-App.git ```
 
 2. Open your browser (Chrome, Edge, Firefox with compatible WebExtension API).
 3. Go to **Extensions → Load unpacked** (or equivalent).
@@ -109,4 +107,3 @@ Contributions are welcome! Please follow standard GitHub practices:
 * Open issues for bugs & feature requests
 * Follow clean code and commit guidelines
 
----
