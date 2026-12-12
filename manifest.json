@@ -46,8 +46,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "sidebar.html",
-        "sidebar.css",
         "sidepanel.html"
       ],
       "matches": [
