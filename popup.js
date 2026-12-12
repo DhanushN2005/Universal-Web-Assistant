@@ -10,7 +10,9 @@ const dom = {
   settingsPanel: document.getElementById('settingsPanel'),
   apiKeyInput: document.getElementById('apiKeyInput'),
   langSelect: document.getElementById('langSelect'),
-  saveSettingsBtn: document.getElementById('saveSettingsBtn')
+  saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+  themeToggle: document.getElementById('themeToggle'),
+  themeIcon: document.getElementById('themeIcon')
 };
 
 let currentTab = null;
@@ -22,17 +24,31 @@ async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   currentTab = tab;
 
-  // Load settings
-  chrome.storage.local.get(['groqApiKey', 'userMemory'], (res) => {
-    if (res.groqApiKey) dom.apiKeyInput.value = res.groqApiKey;
-    if (res.userMemory) dom.langSelect.value = res.userMemory.language || 'English';
-  });
+  // Load behavior settings
+  const { theme, groqApiKey, userMemory } = await chrome.storage.local.get(['theme', 'groqApiKey', 'userMemory']);
+
+  if (theme === 'dark') {
+    document.body.classList.add('dark-mode');
+    updateThemeIcon(true);
+  }
+
+  if (groqApiKey) dom.apiKeyInput.value = groqApiKey;
+  if (userMemory) dom.langSelect.value = userMemory.language || 'English';
 
   // Load conversation history
   refreshState();
   setInterval(refreshState, 1000);
 
   bindEvents();
+}
+
+function updateThemeIcon(isDark) {
+  if (!dom.themeIcon) return;
+  if (isDark) {
+    dom.themeIcon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+  } else {
+    dom.themeIcon.innerHTML = `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="4.22" x2="19.78" y2="5.64"></line>`;
+  }
 }
 
 function bindEvents() {
@@ -61,6 +77,15 @@ function bindEvents() {
     addSystemMessage('✅ Settings saved!');
     dom.settingsPanel.classList.remove('active');
   });
+
+  // Theme Toggle
+  if (dom.themeToggle) {
+    dom.themeToggle.addEventListener('click', () => {
+      const isDark = document.body.classList.toggle('dark-mode');
+      updateThemeIcon(isDark);
+      chrome.storage.local.set({ theme: isDark ? 'dark' : 'light' });
+    });
+  }
 }
 
 async function sendMessage() {
@@ -76,19 +101,24 @@ async function sendMessage() {
   renderedMsgCount++; // Increment so refreshState skips it
 
   // Show typing indicator
-  dom.typingIndicator.classList.add('active');
+  if (dom.typingIndicator) dom.typingIndicator.classList.add('active');
   scrollToBottom();
 
+  if (!currentTab) {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    currentTab = tab;
+  }
+
   // Check if user is confirming a plan
-  if (pendingPlanIntent && (message.toLowerCase() === 'yes' || message.toLowerCase().includes('create plan'))) {
-    // User wants to create the plan
-    dom.typingIndicator.classList.remove('active');
+  const msgLower = message.toLowerCase();
+  if (pendingPlanIntent && (msgLower === 'yes' || msgLower.includes('create plan') || msgLower.includes('approve'))) {
+    if (dom.typingIndicator) dom.typingIndicator.classList.remove('active');
     chrome.runtime.sendMessage({
       type: 'CREATE_PLAN',
       intent: pendingPlanIntent,
-      tabId: currentTab.id
+      tabId: currentTab?.id
     }, (response) => {
-      if (response.success) {
+      if (response && response.success) {
         addSystemMessage('📋 Plan created! Review and confirm below.');
         pendingPlanIntent = null;
       }
@@ -101,18 +131,15 @@ async function sendMessage() {
   chrome.runtime.sendMessage({
     type: 'CHAT_MESSAGE',
     userMessage: message,
-    tabId: currentTab.id
+    tabId: currentTab?.id
   }, (response) => {
-    dom.typingIndicator.classList.remove('active');
+    if (dom.typingIndicator) dom.typingIndicator.classList.remove('active');
 
     if (response && response.success) {
       if (response.needsPlan) {
-        // Store the intent for later
         pendingPlanIntent = message;
-        // The assistant suggestion will be handled by refreshState from history
       }
     } else {
-      // For errors, we can still show a temporary message or let background handle it
       if (response?.error) {
         addMessage('assistant', response.error);
         renderedMsgCount++;

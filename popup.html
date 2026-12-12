@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Universal Agent</title>
+  <style>
+    :root {
+      --bg-color: #fafafa;
+      --text-color: #333;
+      --header-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --header-text: white;
+      --message-bg-assistant: white;
+      --message-border-assistant: #e0e0e0;
+      --message-text: #333;
+      --message-shadow: rgba(0, 0, 0, 0.05);
+      --input-bg: white;
+      --input-border: #e0e0e0;
+      --input-text: #333;
+      --system-bg: #fff9e6;
+      --system-border: #ffd966;
+      --system-text: #666;
+      --scrollbar-bg: #f1f1f1;
+      --scrollbar-thumb: #ccc;
+    }
+
+    body.dark-mode {
+      --bg-color: #1a1a2e;
+      --text-color: #e0e0e0;
+      --header-bg: linear-gradient(135deg, #2d3436 0%, #000000 100%);
+      --message-bg-assistant: #16213e;
+      --message-border-assistant: #0f3460;
+      --message-text: #e0e0e0;
+      --message-shadow: rgba(0, 0, 0, 0.3);
+      --input-bg: #0f3460;
+      --input-border: #16213e;
+      --input-text: #e0e0e0;
+      --system-bg: #1a1a00;
+      --system-border: #333300;
+      --system-text: #999;
+      --scrollbar-bg: #0f3460;
+      --scrollbar-thumb: #16213e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    body {
+      width: 400px;
+      height: 600px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-color);
+      color: var(--text-color);
+      overflow: hidden;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      z-index: 10;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .status-badge {
+      font-size: 8px;
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke-width: 2.5;
+    }
+
+    /* CHAT CONTAINER */
+    #chatContainer {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-color);
+    }
+
+    /* MESSAGE BUBBLES */
+    .message {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      word-wrap: break-word;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 10px rgba(102, 126, 234, 0.2);
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: var(--message-bg-assistant);
+      border: 1px solid var(--message-border-assistant);
+      color: var(--message-text);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 4px 10px var(--message-shadow);
+    }
+
+    .message.system {
+      align-self: center;
+      background: var(--system-bg);
+      border: 1px solid var(--system-border);
+      color: var(--system-text);
+      font-size: 11px;
+      max-width: 90%;
+      text-align: center;
+      border-radius: 8px;
+    }
+
+    /* INPUT AREA */
+    #inputArea {
+      padding: 10px 12px;
+      border-top: 1px solid var(--message-border-assistant);
+      background: var(--bg-color);
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    #chatInput {
+      flex: 1;
+      padding: 8px 14px;
+      border: 2px solid var(--input-border);
+      border-radius: 18px;
+      font-size: 13px;
+      outline: none;
+      background: var(--input-bg);
+      color: var(--input-text);
+      font-family: inherit;
+    }
+
+    #chatInput:focus {
+      border-color: #667eea;
+    }
+
+    #sendBtn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    #sendBtn:hover:not(:disabled) {
+      transform: scale(1.1);
+    }
+
+    #sendBtn:disabled {
+      opacity: 0.5;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    #sendBtn svg {
+      width: 14px;
+      height: 14px;
+      transform: translateX(1px);
+    }
+
+    /* TABLES */
+    .message table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 11px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+    }
+
+    .message th {
+      background: rgba(0, 0, 0, 0.05);
+      padding: 6px;
+      text-align: left;
+      border-bottom: 2px solid var(--input-border);
+    }
+
+    .message td {
+      padding: 6px;
+      border-bottom: 1px solid var(--input-border);
+    }
+
+    /* SCROLLBAR */
+    #chatContainer::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #chatContainer::-webkit-scrollbar-track {
+      background: var(--scrollbar-bg);
+    }
+
+    #chatContainer::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 3px;
+    }
+
+    /* SETTINGS PANEL */
+    #settingsPanel {
+      display: none;
+      padding: 12px;
+      background: var(--bg-color);
+      border-top: 1px solid var(--message-border-assistant);
+      position: absolute;
+      bottom: 52px;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    #settingsPanel.active {
+      display: block;
+    }
+
+    #settingsPanel input,
+    #settingsPanel select {
+      width: 100%;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--input-bg);
+      color: var(--input-text);
+    }
+
+    #settingsPanel button {
+      width: 100%;
+      padding: 8px;
+      background: #4caf50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #settingsToggle {
+      padding: 6px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-color);
+      background: var(--bg-color);
+      cursor: pointer;
+      border-top: 1px solid var(--message-border-assistant);
+    }
+
+    #settingsToggle:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    /* TYPING INDICATOR */
+    .typing-indicator {
+      align-self: flex-start;
+      padding: 10px 14px;
+      background: var(--message-bg-assistant);
+      border: 1px solid var(--message-border-assistant);
+      border-radius: 16px;
+      display: none;
+      gap: 4px;
+      box-shadow: 0 4px 10px var(--message-shadow);
+    }
+
+    .typing-indicator.active {
+      display: flex;
+    }
+
+    .typing-indicator span {
+      width: 5px;
+      height: 6px;
+      background: #999;
+      border-radius: 50%;
+      animation: bounce 1s infinite alternate;
+    }
+
+    .typing-indicator span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-indicator span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes bounce {
+      from {
+        transform: translateY(0);
+        opacity: 0.4;
+      }
+
+      to {
+        transform: translateY(-3px);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-left">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round" style="width: 20px; height: 20px;">
+        <path d="M12 8V4H8"></path>
+        <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+        <path d="M2 14h2"></path>
+        <path d="M20 14h2"></path>
+        <path d="M15 13v2"></path>
+        <path d="M9 13v2"></path>
+      </svg>
+      <h1>Universal Agent</h1>
+      <span id="statusBadge" class="status-badge">READY</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" title="Toggle Theme">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="4.22" x2="19.78" y2="5.64"></line>
+        </svg>
+      </button>
+      <button class="icon-btn" id="openSidePanelBtn" title="Pin to Sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <line x1="12" y1="2" x2="12" y2="22"></line>
+          <path d="M17 12h-5"></path>
+          <path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="chatContainer">
+    <div class="message system">
+      👋 Hi! I'm your Universal Web Agent. How can I help you?
+    </div>
+  </div>
+
+  <div class="typing-indicator" id="typingIndicator">
+    <span></span><span></span><span></span>
+  </div>
+
+  <div id="inputArea">
+    <div class="input-row">
+      <input type="text" id="chatInput" placeholder="Ask me anything..." autocomplete="off" />
+      <button id="sendBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="settingsToggle">Settings</div>
+  <div id="settingsPanel">
+    <label style="font-size: 10px; display: block; margin-bottom: 2px;">Groq API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="Enter API key" />
+    <label style="font-size: 10px; display: block; margin-bottom: 2px;">Language</label>
+    <select id="langSelect">
+      <option value="English">English</option>
+      <option value="Spanish">Spanish</option>
+      <option value="French">French</option>
+    </select>
+    <button id="saveSettingsBtn">Save Settings</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

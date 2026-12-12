@@ -93,21 +93,20 @@ class PageActor {
             price: priceEl.innerText.replace(',', '').trim(),
             priceNum: parseInt(priceEl.innerText.replace(/[^0-9]/g, '')),
             link: linkEl ? linkEl.href : '',
-            image: imageEl ? imageEl.src : ''
+            image: imageEl ? imageEl.src : '',
+            platform: 'Amazon'
           });
         }
       });
     }
     // Flipkart selectors (Updated for 2024 patterns)
     else if (domain.includes('flipkart')) {
-      // Flipkart uses various classes, we check the most common ones
       const items = document.querySelectorAll('div._1AtVbE, div.sl-so-m, div._75_9_V, div.CGtC98');
       items.forEach((item, index) => {
         if (index >= 15) return;
 
-        // Try multiple selector variants for title and price
-        const titleEl = item.querySelector('div.KzDlHZ, a.IRpwTa, div._4rR01T, ._2WkVRV');
-        const priceEl = item.querySelector('div.Nx96nJ, div._30jeq3, div._25b18c');
+        const titleEl = item.querySelector('div.KzDlHZ, a.IRpwTa, div._4rR01T, ._2WkVRV, ._2W9E_g, .w_NIBo, .UkL697');
+        const priceEl = item.querySelector('div.Nx96nJ, div._30jeq3, div._25b18c, ._30jeq3, .yPff9Y');
         const linkEl = item.querySelector('a');
 
         if (titleEl && priceEl) {
@@ -116,7 +115,8 @@ class PageActor {
             title: titleEl.innerText.trim(),
             price: priceEl.innerText.trim(),
             priceNum: parseInt(rawPrice) || 0,
-            link: linkEl ? (linkEl.href.startsWith('http') ? linkEl.href : 'https://www.flipkart.com' + linkEl.getAttribute('href')) : ''
+            link: linkEl ? (linkEl.href.startsWith('http') ? linkEl.href : 'https://www.flipkart.com' + linkEl.getAttribute('href')) : '',
+            platform: 'Flipkart'
           });
         }
       });
@@ -387,15 +387,20 @@ class PageActor {
       for (let selector of searchSelectors) {
         const input = document.querySelector(selector);
         if (input) {
+          input.focus();
           input.value = query;
+
+          // Trigger events to simulate typing
           input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
 
           // Find and click submit/search button
           const form = input.form;
           if (form) {
             form.submit();
           } else {
-            const btn = input.parentElement.querySelector('input[type="submit"], button[type="submit"], .nav-search-submit input');
+            // Expanded search button selectors for Flipkart/Amazon
+            const btn = document.querySelector('button[type="submit"], input[type="submit"], ._2iLD__ button, .nav-search-submit input, .L0Z3Pu');
             if (btn) btn.click();
             else {
               // Press Enter as fallback
